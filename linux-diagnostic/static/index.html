@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux Diagnostic System</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-dark bg-dark px-4">
+  <span class="navbar-brand fw-bold">🐧 Linux Diagnostic System</span>
+  <div class="d-flex gap-2">
+    <button class="btn btn-sm btn-outline-light" onclick="showHistory()">📋 History</button>
+    <button class="btn btn-sm btn-outline-warning" onclick="installTools()">🔧 Install Tools</button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="container-fluid py-4">
+
+  <!-- Hero -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="hero-card">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h2 class="fw-bold mb-1">System Bottleneck Analyzer</h2>
+            <p class="text-muted mb-3">Automatically collects metrics across all Linux subsystems, detects bottlenecks, and suggests fixes.</p>
+            <div class="d-flex gap-2 flex-wrap">
+              <button id="btnAnalyze" class="btn btn-primary btn-lg" onclick="startAnalysis()">
+                ▶ Run Full Analysis
+              </button>
+              <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-lg dropdown-toggle" data-bs-toggle="dropdown">
+                  Subsystems
+                </button>
+                <ul class="dropdown-menu">
+                  <li><label class="dropdown-item"><input type="checkbox" class="cat-check" value="cpu" checked> CPU &amp; Scheduler</label></li>
+                  <li><label class="dropdown-item"><input type="checkbox" class="cat-check" value="memory" checked> Memory</label></li>
+                  <li><label class="dropdown-item"><input type="checkbox" class="cat-check" value="block" checked> Block I/O</label></li>
+                  <li><label class="dropdown-item"><input type="checkbox" class="cat-check" value="network" checked> Network</label></li>
+                  <li><label class="dropdown-item"><input type="checkbox" class="cat-check" value="filesystem" checked> Filesystem</label></li>
+                  <li><label class="dropdown-item"><input type="checkbox" class="cat-check" value="apps" checked> Applications</label></li>
+                  <li><label class="dropdown-item"><input type="checkbox" class="cat-check" value="kernel" checked> Kernel</label></li>
+                  <li><label class="dropdown-item"><input type="checkbox" class="cat-check" value="hardware" checked> Hardware</label></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 text-center d-none d-md-block">
+            <div class="subsystem-grid" id="subsystemGrid">
+              <!-- filled by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress bar (hidden initially) -->
+  <div id="progressSection" class="d-none mb-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span id="progressMsg" class="fw-semibold">Collecting data...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress" style="height: 8px;">
+          <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary indicators (hidden initially) -->
+  <div id="summarySection" class="d-none mb-4">
+    <h5 class="fw-bold mb-3">Subsystem Health</h5>
+    <div class="row g-3" id="summaryCards"></div>
+  </div>
+
+  <!-- Tabs for results -->
+  <div id="resultsSection" class="d-none">
+    <ul class="nav nav-tabs mb-3" id="resultTabs">
+      <li class="nav-item"><a class="nav-link active" href="#" onclick="showTab('recommendations')">🔔 Recommendations</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('cpu')">🖥 CPU</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('memory')">🧠 Memory</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('disk')">💾 Disk</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('network')">🌐 Network</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('processes')">⚙ Processes</a></li>
+    </ul>
+
+    <div id="tab-recommendations" class="tab-pane active"></div>
+    <div id="tab-cpu" class="tab-pane d-none">
+      <div class="row">
+        <div class="col-lg-8">
+          <div class="card mb-3">
+            <div class="card-header fw-bold">CPU Usage by Core</div>
+            <div class="card-body"><canvas id="cpuChart" height="120"></canvas></div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card mb-3">
+            <div class="card-header fw-bold">Load Average</div>
+            <div class="card-body" id="loadPanel"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card"><div class="card-header fw-bold">mpstat Detail</div><div class="card-body"><div id="mpstatTable"></div></div></div>
+    </div>
+    <div id="tab-memory" class="tab-pane d-none">
+      <div class="row">
+        <div class="col-lg-5">
+          <div class="card mb-3">
+            <div class="card-header fw-bold">Memory Overview</div>
+            <div class="card-body"><canvas id="memChart" height="180"></canvas></div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="card mb-3">
+            <div class="card-header fw-bold">vmstat (last readings)</div>
+            <div class="card-body"><div id="vmstatTable"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="tab-disk" class="tab-pane d-none">
+      <div class="card mb-3">
+        <div class="card-header fw-bold">Disk Utilization</div>
+        <div class="card-body"><canvas id="diskChart" height="100"></canvas></div>
+      </div>
+      <div class="card mb-3">
+        <div class="card-header fw-bold">iostat Detail</div>
+        <div class="card-body"><div id="iostatTable"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header fw-bold">Filesystem Usage</div>
+        <div class="card-body"><div id="dfTable"></div></div>
+      </div>
+    </div>
+    <div id="tab-network" class="tab-pane d-none">
+      <div class="row mb-3">
+        <div class="col-lg-6">
+          <div class="card"><div class="card-header fw-bold">Connection States</div>
+            <div class="card-body"><canvas id="netChart" height="180"></canvas></div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card"><div class="card-header fw-bold">Interface Stats</div>
+            <div class="card-body"><div id="ifaceTable"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="tab-processes" class="tab-pane d-none">
+      <div class="card"><div class="card-header fw-bold">Top Processes by CPU</div>
+        <div class="card-body"><div id="processTable"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History modal -->
+  <div class="modal fade" id="historyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Analysis History</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="historyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm execute modal -->
+  <div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">⚠ Confirm Command</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>Are you sure you want to execute:</p>
+          <code id="confirmCmd" class="d-block p-2 bg-dark text-success rounded"></code>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-danger" id="confirmBtn">Execute</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Output modal -->
+  <div class="modal fade" id="outputModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Command Output</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <pre id="cmdOutput" class="bg-dark text-light p-3 rounded" style="max-height:400px;overflow:auto;font-size:0.8rem;"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install modal -->
+  <div class="modal fade" id="installModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">🔧 Tool Installation</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <pre id="installLog" class="bg-dark text-light p-3 rounded" style="max-height:400px;overflow:auto;font-size:0.8rem;">Installing...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/static/script.js"></script>
+</body>
+</html>
