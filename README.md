@@ -1,5 +1,13 @@
 # 🐧 Linux Diagnostic System
 
+> ## ⚠️ ВАЖНО / IMPORTANT
+>
+> **ЭТО НЕ РАБОЧИЙ ИНСТРУМЕНТ.** Это навайбокденный прототип, собранный «на коленке» с помощью Claude после прочтения статьи на Хабре [«Шпаргалка по поиску узких мест в Linux»](https://habr.com/ru/companies/ruvds/articles/1000218/) и материалов с сайта [Brendan Gregg](https://www.brendangregg.com/). Код нужно **сильно доводить до ума**, в первую очередь думать о **безопасности**. Запускайте **ТОЛЬКО В ПЕСОЧНИЦЕ** (изолированная среда, тестовая ВМ, контейнер и т.п.), не на боевых системах.
+>
+> **THIS IS NOT A PRODUCTION-READY TOOL.** It is a quick prototype put together with Claude after reading the [Habr article on Linux bottleneck tools](https://habr.com/ru/companies/ruvds/articles/1000218/) and [Brendan Gregg's site](https://www.brendangregg.com/). The code **needs substantial work**, especially on **security**. Run **ONLY IN A SANDBOX** (isolated environment, test VM, container, etc.), not on production systems.
+
+---
+
 Automated Linux performance bottleneck analyzer with a web dashboard.
 
 Русская версия: [README.ru.md](README.ru.md)
