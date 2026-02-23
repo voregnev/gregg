@@ -1,0 +1,24 @@
+server:
+  host: "127.0.0.1"   # Only localhost; use SSH tunnel for remote access
+  port: 8000
+
+# Security: run behind SSH tunnel (e.g. ssh -L 8000:127.0.0.1:8000 user@host)
+security:
+  api_token: ""        # Optional: set token to require X-API-Token header for /execute and /install
+  allow_execute: true  # Set false to disable /execute endpoint
+  allow_install: true  # Set false to disable /install endpoint
+
+llm:
+  provider: "openai"   # "openai" or "ollama"
+  model: "gpt-3.5-turbo"
+  api_key: ""          # Set your OpenAI API key here
+  ollama_url: "http://localhost:11434"
+  ollama_model: "llama3"
+  enabled: false       # Set to true to enable LLM analysis
+
+database:
+  path: "diagnostic.db"
+
+collection:
+  timeout: 30          # seconds per command
+  parallel: false      # run commands in parallel (experimental)
